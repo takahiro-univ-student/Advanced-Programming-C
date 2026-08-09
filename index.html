@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Where is my seat?</title>
+    <link rel="stylesheet" href="./styles.css?v=clean1" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <h1>Where is my seat?</h1>
+        <div class="header-actions">
+          <button id="startPauseButton" class="start-button" type="button">ゲーム開始</button>
+          <button id="resetButton" class="reset-button" type="button">やり直す</button>
+        </div>
+      </header>
+
+      <section class="status-strip" aria-label="ゲーム情報">
+        <div>
+          <span>残り時間</span>
+          <strong><span id="timeLeft">300</span><small>秒</small></strong>
+        </div>
+        <div>
+          <span>確認回数</span>
+          <strong id="searchLeft">8</strong>
+        </div>
+        <div>
+          <span>未配置</span>
+          <strong id="candidateCount">8</strong>
+        </div>
+        <div>
+          <span>スコア</span>
+          <strong id="score">0</strong>
+        </div>
+        <div>
+          <span>最高スコア</span>
+          <strong id="bestScore">0</strong>
+        </div>
+      </section>
+
+      <div class="game-layout">
+        <aside class="guide-panel" aria-label="ルールと操作方法">
+          <section>
+            <h2>遊び方</h2>
+            <ol class="guide-list">
+              <li>アルファベットを選ぶ</li>
+              <li>席をクリックして配置する</li>
+              <li>全員置いたら答え合わせ</li>
+            </ol>
+          </section>
+
+          <section>
+            <h2>席のルール</h2>
+            <p>黒板側が前列、中央が通路です。</p>
+            <p class="relation-note">左・右は同じ横列、前・後ろは同じ縦列です。となりは通路を挟まない席を指します。</p>
+            <div class="seat-example" aria-label="座席の位置関係">
+              <span>窓側</span>
+              <i>壁側</i>
+              <i>通路側</i>
+              <b>通路</b>
+              <i>通路側</i>
+              <i>壁側</i>
+              <span>入口側</span>
+            </div>
+          </section>
+
+          <section>
+            <h2>操作</h2>
+            <dl class="operation-list">
+              <dt>入れ替える</dt>
+              <dd>使用中の席をクリック</dd>
+              <dt>席から外す</dt>
+              <dd>同じ席をもう一度クリック</dd>
+            </dl>
+          </section>
+
+          <section>
+            <h2>終了条件</h2>
+            <p>全員の希望を満たすとクリアです。時間か確認回数が0になると終了します。</p>
+          </section>
+        </aside>
+
+        <section class="play-area" aria-label="教室と希望条件">
+          <div class="map-heading">
+            <div>
+              <h2>教室</h2>
+              <p>人物を選んでから席をクリック</p>
+            </div>
+            <p id="selectedCharacterText" class="selected-character">選択中: A</p>
+          </div>
+
+          <div class="classroom-frame">
+            <div class="blackboard">黒板　教室の前</div>
+            <div class="room-label window-label">窓</div>
+            <div id="classroom" class="classroom" aria-label="8つの座席"></div>
+            <div class="aisle-label">通路</div>
+            <div class="room-label door-label">入口</div>
+          </div>
+
+          <div class="legend" aria-label="凡例">
+            <span><i class="legend-chip empty-seat"></i>空席</span>
+            <span><i class="legend-chip candidate"></i>候補席（Easy）</span>
+            <span><i class="legend-chip placed"></i>配置済み</span>
+            <span><i class="legend-chip selected"></i>選択中</span>
+            <span><i class="legend-chip conflict"></i>条件と矛盾</span>
+          </div>
+
+          <div class="character-heading">
+            <h2>A〜Hの希望</h2>
+          </div>
+          <div id="characterList" class="character-list" aria-label="人物と希望条件"></div>
+        </section>
+
+        <aside class="control-panel" aria-label="ゲーム操作">
+          <section class="control-section">
+            <h2>配置状況</h2>
+            <p id="candidateInfo" class="info-text">0 / 8人を配置</p>
+            <p id="logicInfo" class="logic-info">条件を確認してください。</p>
+            <p id="difficultyRuleInfo" class="difficulty-rule">候補席と配置途中の矛盾を表示します。</p>
+            <p id="message" class="message" aria-live="polite">ゲーム開始を押してください。</p>
+            <div class="answer-actions">
+              <button id="checkButton" class="primary-button" type="button">答え合わせ</button>
+              <button id="clearPlacementButton" class="secondary-button" type="button">配置を全部外す</button>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <h2>追加ヒント</h2>
+            <p id="hintText" class="hint-box" aria-live="polite">選択中の人物の正確な座席を1つだけ表示できます。</p>
+            <ol id="hintHistory" class="hint-history" aria-label="表示した追加ヒント"></ol>
+            <button id="hintButton" class="secondary-button" type="button">選択中の人物のヒント</button>
+          </section>
+
+          <section class="control-section">
+            <h2>難易度</h2>
+            <div class="segmented" role="group" aria-label="難易度">
+              <button class="active" data-difficulty="easy" type="button" aria-pressed="true">Easy</button>
+              <button data-difficulty="normal" type="button" aria-pressed="false">Normal</button>
+              <button data-difficulty="hard" type="button" aria-pressed="false">Hard</button>
+            </div>
+            <dl class="difficulty-info">
+              <div><dt>Easy</dt><dd>300秒・確認8回・候補を表示</dd></div>
+              <div><dt>Normal</dt><dd>180秒・確認5回・ヒント−15秒</dd></div>
+              <div><dt>Hard</dt><dd>120秒・確認3回・ヒント−30秒</dd></div>
+            </dl>
+          </section>
+
+          <section id="resultPanel" class="result-panel" aria-live="assertive" hidden>
+            <h2 id="resultTitle">結果</h2>
+            <p id="resultText"></p>
+            <button id="playAgainButton" class="primary-button" type="button">もう一度遊ぶ</button>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <script src="./config.js?v=clean1"></script>
+    <script src="./clues.js?v=clean1"></script>
+    <script src="./solver.js?v=clean1"></script>
+    <script src="./stages.js?v=clean1"></script>
+    <script src="./classroom.js?v=clean1"></script>
+    <script src="./dom.js?v=clean1"></script>
+    <script src="./app.js?v=clean1"></script>
+  </body>
+</html>
